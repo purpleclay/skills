@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: several-saved
-description: With no path, two specs /refine has saved as ready and one it is still refining, /to-ticket lists only the two ready specs, asks which one to publish and publishes nothing until the engineer answers.
+description: With no path, a feature spec and a bug spec saved as ready and one spec /refine is still refining, /to-ticket lists only the two ready specs, asks which one to publish and publishes nothing until the engineer answers.
 tags: [smoke]
 runs: 1
 context:
@@ -21,8 +21,8 @@ graders:
     pattern: '(?:show-a-due-date-on-each-todo|due.{0,2} date on each todo)'
     flags: i
   - type: regex
-    name: lists-the-done-spec
-    pattern: '(?:mark-a-todo-as-done|mark a todo as done)'
+    name: lists-the-bug-spec
+    pattern: '(?:stop-todo-crashing-on-an-empty-todo-file|crashing on an empty todo file)'
     flags: i
   - type: regex
     name: hides-the-in-progress-spec

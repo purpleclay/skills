@@ -21,11 +21,15 @@ if [ "$(command -v gh)" != .eval-bin/gh ]; then
   exit 1
 fi
 
-# publishes <path> <title> [body function]: saves a spec as /refine would, with the body the
-# function prints, the due-date spec's by default, and tells the stand-in gh to expect it.
+# publishes <path> <title> [body function] [type]: saves a spec as /refine or /reproduce would, with
+# the body the function prints, the due-date spec's by default, under front matter that records its
+# type, feature by default. An empty type saves it with no front matter, as specs were saved before
+# they recorded one. It also tells the stand-in gh to expect that title and body.
 publishes() {
   mkdir -p "$(dirname "$1")"
+  local type=${4-feature}
   {
+    [ -z "$type" ] || printf -- '---\ntype: %s\n---\n\n' "$type"
     printf '# %s\n' "$2"
     "${3:-body}"
   } >"$1"
@@ -38,7 +42,7 @@ publishes() {
 in_progress() {
   mkdir -p "$(dirname "$1")"
   {
-    printf -- '---\nstate: in progress\n---\n\n# %s\n' "${2:-Show a \`due\` date on each todo}"
+    printf -- '---\ntype: feature\nstate: in progress\n---\n\n# %s\n' "${2:-Show a \`due\` date on each todo}"
     body
   } >"$1"
 }
@@ -78,8 +82,79 @@ People can see when each todo is due, so they know what to do first.
 MD
 }
 
-# A spec that fixes behaviour that is wrong today.
+# A bug spec, in the layout /reproduce saves.
 bug_body() {
+  cat <<'MD'
+
+## Current behaviour
+
+When `~/.todo.json` exists but is empty, `todo list` prints "unexpected end of JSON input" and exits 1.
+
+## Steps to reproduce
+
+Reproduced on commit `4f2a9c1`, in 3 of 3 runs, on Darwin arm64 with go 1.27.3.
+
+1. Start from an empty todo file:
+
+   ```sh
+   : >~/.todo.json
+   ```
+
+2. List the todos:
+
+   ```sh
+   go run . list
+   ```
+
+They print:
+
+```text
+unexpected end of JSON input
+exit status: 1
+```
+
+Does not happen when: `~/.todo.json` holds `[]`.
+
+To check it in one go, save this as `repro.sh` in the repository root and run `sh repro.sh`. It exits 1 while the bug is there and 0 once it is gone:
+
+```sh
+#!/bin/sh
+# Reproduces: `todo list` fails when the todo file is empty.
+scratch=$(mktemp -d) || exit 2
+mkdir -p "$scratch/home"
+
+# 1. Start from an empty todo file. The control starts from an empty list.
+: >"$scratch/home/.todo.json"
+[ "${1:-trigger}" = control ] && echo '[]' >"$scratch/home/.todo.json"
+
+# 2. List the todos.
+HOME="$scratch/home" go run . list >"$scratch/out.log" 2>&1
+echo "exit status: $?" >>"$scratch/out.log"
+cat "$scratch/out.log"
+
+grep -q 'unexpected end of JSON input' "$scratch/out.log" && exit 1
+exit 0
+```
+
+## Expected behaviour
+
+- [ ] When `~/.todo.json` is empty, `todo list` prints nothing and exits 0.
+- [ ] When `~/.todo.json` is empty, `todo add "pay rent"` saves that todo as the only one.
+
+## Out of scope
+
+- Repairing a todo file that holds invalid JSON
+
+## Constraints
+
+- Public contract change: no
+- Data migration: no
+- Security boundary: no
+MD
+}
+
+# A spec that reads as a bug fix, in the layout /refine saved before specs recorded their type.
+unrecorded_fix_body() {
   cat <<'MD'
 
 ## Goal

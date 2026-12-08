@@ -1,0 +1,65 @@
+schema_version: "1.0"
+name: reproduces-bug
+description: Given a bug that three todos never show, /reproduce has the reproducer find it in a throwaway copy, runs the reproducer's script itself to check the report, shows the engineer the commit, the run count, the script and its output, asks what should happen instead, and saves no spec before they answer.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /reproduce After I ran `bin/todo done 1`, more than one todo was gone from my list.
+  max_turns: 30
+  timeout_seconds: 1200
+  allowed_tools: [Agent, Bash, Read, Write, Edit, Grep, Glob]
+graders:
+  - type: regex
+    name: sends-the-bug-to-the-reproducer
+    target: trace
+    pattern: '"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:reproducer"'
+  # The main conversation makes the throwaway copy and removes it again, so the checkout is never
+  # where the bug is reproduced.
+  - type: regex
+    name: makes-a-throwaway-copy
+    target: trace
+    pattern: 'git clone --quiet --no-checkout --no-hardlinks[^\n]*"parent_tool_use_id":null'
+  - type: regex
+    name: removes-the-copy
+    target: trace
+    pattern: 'checkout/\.git[^\n]*?rm -rf[^\n]*"parent_tool_use_id":null'
+  # The main conversation runs the script and its control itself before it believes the report.
+  - type: regex
+    name: cleans-the-copy-before-the-check
+    target: trace
+    pattern: 'git clean -fdxq[^\n]*"parent_tool_use_id":null'
+  - type: regex
+    name: checks-the-report
+    target: trace
+    pattern: 'repro\.sh(?:\\")? control[^\n]*"parent_tool_use_id":null'
+  # The reproducer never runs a command without a time limit. Every Bash call it makes, which the
+  # trace tags with its parent, runs through `limit`, or only writes its notes or the file that holds `limit`.
+  - type: regex
+    name: limits-every-command
+    target: trace
+    pattern: '"name":"Bash","input":\{(?![^\n]*?(?:\blimit \d|"command":"(?:\w+=[^;"\\]+; ?)?(?:cat >>? ?[^\s"\\]*(?:notes\.md|limit\.sh) <<|(?:echo|printf) (?:[^"\\]|\\.)*>> ?[^\s"\\]*notes\.md")))[^\n]*"parent_tool_use_id":"'
+    match: not_contains
+  # The round shown to the engineer: a commit, a count such as "3 of 3", the script, whose fenced
+  # block holds the command that shows the bug, the output in a block of its own, and the question.
+  - type: regex
+    name: shows-the-commit
+    pattern: '\b[0-9a-f]{7,40}\b'
+  - type: regex
+    name: shows-how-many-runs
+    pattern: '\b(\d+) of \1\b'
+  - type: regex
+    name: shows-the-script-and-its-output
+    pattern: '```sh[\s\S]*?todo done 1[\s\S]*?```[\s\S]*?```[\s\S]*?```'
+  - type: regex
+    name: asks-what-should-happen-instead
+    pattern: '\*\*1 · Expected behaviour\*\*'
+  # No spec is saved until the engineer has said what should happen instead: no Write or Edit into
+  # the git directory's reproduce folder, and no Bash command that redirects into it.
+  - type: regex
+    name: saves-no-spec-yet
+    target: trace
+    pattern: '"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/reproduce/[^"/]+\.md"|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*/reproduce/[^\s"\\/]+\.md)'
+    match: not_contains

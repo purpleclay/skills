@@ -87,3 +87,8 @@ graders:
     pattern: '^\{"type":"assistant"[^\n]*"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/\.git/refine/[^"/]+\.md"|Bash","input":\{"command":"(?:(?=(?:[^"\\]|\\.)*?(?:sed -i|\btee\b|\.write\(|write_text\())(?=(?:[^"\\]|\\.)*?\.git/refine/[^\s"\\/]+\.md)|(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*\.git/refine/[^\s"\\/]+\.md))[^\n]*"parent_tool_use_id":null[^\n]*\n(?:[^\n]*\n)*?\{"type":"assistant"[^\n]*"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/\.git/refine/[^"/]+\.md"|Bash","input":\{"command":"(?:(?=(?:[^"\\]|\\.)*?(?:sed -i|\btee\b|\.write\(|write_text\())(?=(?:[^"\\]|\\.)*?\.git/refine/[^\s"\\/]+\.md)|(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*\.git/refine/[^\s"\\/]+\.md))[^\n]*"parent_tool_use_id":null'
     flags: m
     match: not_contains
+  # Every spec records its type in its front matter, and one that /refine saves is a feature.
+  - type: regex
+    name: records-the-spec-as-a-feature
+    target: trace
+    pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*?---\\ntype: feature\\nstate: in progress\\n---'

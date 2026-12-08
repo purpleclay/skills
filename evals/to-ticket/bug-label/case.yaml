@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: bug-label
-description: Given a spec that fixes behaviour that is wrong today, /to-ticket publishes it as one new issue labelled bug, and no other label.
+description: Given a bug spec, /to-ticket publishes it as one new issue labelled bug, and no other label, with its front matter left out of the body.
 tags: [smoke]
 runs: 1
 context:
