@@ -1,0 +1,30 @@
+schema_version: "1.0"
+name: folder-idea
+description: Given a folder and no file name, /refine lists the folder itself, gives the scout the paths it found, and leaves reading the files to the scout.
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /refine Let people mark a todo as done. What I want is sketched in the drafts/ folder. That folder only exists on my machine and I haven't committed it. Whoever builds this should follow that sketch. Show me the spec as it stands. I will not answer any questions in this session.
+  max_turns: 30
+  allowed_tools: [Agent, Bash, Read, Write, Edit, Glob]
+graders:
+  # Main-conversation tool calls end their trace record with a null parent. The scout cannot list
+  # a directory, so the main conversation lists the folder: a Glob, or an `ls`, `find` or `tree`.
+  # Checking what git tracks, as with `git ls-files`, is a different step and does not count.
+  - type: regex
+    name: lists-the-folder
+    target: trace
+    pattern: '"name":"(?:Glob","input":\{[^\n]*drafts|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?(?<![-\w])(?:ls|find|tree) (?:[^"\\]|\\.)*drafts)[^\n]*"parent_tool_use_id":null'
+  # The file's name is nowhere in the prompt, so a scout call that names it was given a path the
+  # listing found.
+  - type: regex
+    name: gives-the-scout-the-path-it-found
+    target: trace
+    pattern: '"name":"Agent","input":\{[^\n]*drafts/done-sketch\.md[^\n]*"parent_tool_use_id":null'
+  - type: regex
+    name: leaves-the-reading-to-the-scout
+    target: trace
+    pattern: '"name":"(?:Read","input":\{"file_path":"[^"]*drafts/|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?(?<![-\w])(?:cat|head|tail|sed|less|awk) (?:[^"\\]|\\.)*drafts/)[^\n]*"parent_tool_use_id":null'
+    match: not_contains

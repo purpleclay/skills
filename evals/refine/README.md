@@ -23,6 +23,7 @@ A regression suite for `/refine`. Each case runs `/refine` in a small throwaway 
 | `saved-specs-table`       | 1    | yes   | with no input, it does not list the saved specs in a table with their state, most recent first, starts an interview, or says how to reply                                                                                                                                                                      |
 | `spec-from-lookups`       | 1    | yes   | the main conversation reads repository files instead of asking the scout, or the spec names a file in the repository, which goes stale as the code moves                                                                                                                                                       |
 | `untracked-material`      | 1    |       | the spec names, cites or alludes to files that git does not track                                                                                                                                                                                                                                              |
+| `folder-idea`             | 1    |       | given a folder and no file name, the main conversation doesn't list the folder, doesn't give the scout the paths it found, or reads the files itself                                                                                                                                                           |
 
 ## Running
 
@@ -42,7 +43,7 @@ Before merging, run the whole suite:
 claude plugin eval . --eval-dir evals/refine --scaffold --ablation none --judge-model sonnet --allow-tools Bash Write Edit WebFetch WebSearch --no-publish -j 4
 ```
 
-This is 27 runs, for about $6.60.
+This is 28 runs, for about $6.80.
 
 Before a release, or when the model changes, run every case three times:
 
@@ -50,7 +51,7 @@ Before a release, or when the model changes, run every case three times:
 claude plugin eval . --eval-dir evals/refine --runs 3 --max-cost-usd 15 --scaffold --ablation none --judge-model sonnet --allow-tools Bash Write Edit WebFetch WebSearch --no-publish -j 4
 ```
 
-This is 57 runs, for about $14.00.
+This is 60 runs, for about $14.60.
 
 - `--tag smoke` keeps only the cases tagged `smoke`.
 - `--runs 3` overrides the `runs` of every case.
