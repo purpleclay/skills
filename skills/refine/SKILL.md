@@ -67,7 +67,7 @@ You are done when every criterion is checkable, out of scope has at least one en
 
 Before you show the spec, check each criterion in turn: could the code break it and still pass every other criterion's test? If not, it repeats another one. Fold it into the criterion that already covers it.
 
-Wait for every lookup to report, then show the spec as one fenced markdown block, in the layout under **Ready** below, and ask the engineer to confirm it. It stays in progress until they do. Once they confirm, save it again, in that layout, even though you saved it before showing it, and end on `/to-ticket`, which publishes it, as in **End on the next step**. Do not publish anything.
+Wait for every lookup to report, then show the spec as one fenced markdown block, in the layout under **Ready** below without its front matter, and ask the engineer to confirm it. It stays in progress until they do. Once they confirm, save it again, in that layout, even though you saved it before showing it, and end on `/to-ticket`, which publishes it, as in **End on the next step**. Do not publish anything.
 
 ## Spec
 
@@ -106,14 +106,25 @@ Fill in this template in the engineer's vocabulary, in plain sentences.
 
 ### Ready
 
-A ready spec is the template alone, with no front matter.
-
-### In progress
-
-While the interview runs, the saved spec begins with front matter that records its state. The template follows, holding what is settled so far. Until the engineer settles the goal, the Goal holds the idea as they gave it, or the content of its file or page. A section with nothing in it yet is left as its heading alone. Two sections close it: every question asked and not yet settled, and every round asked so far, with what you took from each answer.
+A ready spec is the template under front matter that records its type, a feature, and nothing else.
 
 ```markdown
 ---
+type: feature
+---
+
+# <The title>
+
+<The template's sections>
+```
+
+### In progress
+
+While the interview runs, the front matter also records its state. The template follows, holding what is settled so far. Until the engineer settles the goal, the Goal holds the idea as they gave it, or the content of its file or page. A section with nothing in it yet is left as its heading alone. Two sections close it: every question asked and not yet settled, and every round asked so far, with what you took from each answer.
+
+```markdown
+---
+type: feature
 state: in progress
 ---
 
