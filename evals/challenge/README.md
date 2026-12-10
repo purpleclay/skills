@@ -20,6 +20,7 @@ It fails when:
 - A true claim is dropped because its command needs bash, or over a stray space or capital in `expect`.
 - `save` stages files in a directory that is not a scratch copy, or `drop` removes one.
 - `drop` or `close` leaves behind a copy that holds an unreadable directory, `close` removes a finding, or a second `close` fails.
+- A second review, opened on a later commit, does not show a finding from the first as fixed once the fix is in, or loses one the fix missed. `/implement` replays fixed findings this way.
 - The checkout ends on another branch or commit, or with anything new in `git status`, a worktree or a ref.
 
 ## The eval case

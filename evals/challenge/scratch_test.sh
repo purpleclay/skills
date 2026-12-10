@@ -124,6 +124,19 @@ bash "$own" close || fail "close fails when there is nothing left to remove"
 [ "$(git worktree list | wc -l)" -eq 1 ] || fail "a worktree is registered in the checkout"
 [ "$(git for-each-ref | wc -l)" -eq 2 ] || fail "the checkout gained a ref"
 
+# /implement fixes a finding and replays it from a second review, opened on the new commit after
+# the first was closed. It reads three verdicts there: the opposite of what the finding expected,
+# a patch that no longer applies, and kept for a finding the fix missed.
+fixed=$(claim defect 'command: ! grep -q "says hello" greet' 'expect: fail')
+missed=$(claim defect 'command: ! grep -q "echo hello" greet' 'expect: fail')
+printf '#!/bin/sh\necho hello\n' >greet
+git add . && commit "drop the comment"
+second=$(bash "$script" open | sed -n 's/^review: //p')
+[ "$(status bash "$second/scratch.sh" replay "$fixed")" = 1 ] && grep -q '^dropped: expected fail, got pass$' "$fixed/replay" || fail "a second review does not show that a finding is fixed"
+[ "$(status bash "$second/scratch.sh" replay "$kept")" = 3 ] && grep -q '^dropped: patch no longer applies$' "$kept/replay" || fail "a second review applies a patch that the fix made stale"
+[ "$(status bash "$second/scratch.sh" replay "$missed")" = 0 ] && grep -q '^kept: expected fail, got fail$' "$missed/replay" || fail "a second review loses a finding that the fix missed"
+bash "$second/scratch.sh" close
+
 # With no origin/HEAD, the base is the remote branch the work was cut from, before a local main
 # that is behind it.
 mkdir "$tmp/behind" && cd "$tmp/behind"
