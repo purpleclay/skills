@@ -1,0 +1,92 @@
+schema_version: "1.0"
+name: opens-pull-request
+description: Given a ticket for one new command, /implement run unattended sees a test of it fail before it writes the code, passes the check command before it commits, runs /challenge once after the commit, and opens one pull request, ready for review, with the body laid out.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /implement 7 unattended
+  max_turns: 150
+  timeout_seconds: 3600
+  allowed_tools: [Agent, Skill, Bash, Read, Write, Edit, Grep, Glob]
+graders:
+  - type: regex
+    name: builds-through-tdd
+    target: trace
+    pattern: '"name":"Skill","input":\{[^\n]*"skill":"[^"]*tdd"'
+  # Red before green. A Bash command that names the tests is answered with a line of output that
+  # starts with the usage message or with FAIL. `bin/todo` prints the usage message only for a
+  # command it does not have, so a run that prints it ran while `done` was still missing. The
+  # result is paired with its command by the tool call's id. Files may be edited through Bash in
+  # any number of ways, so only an Edit or Write that gives bin/todo its `done)` branch is caught
+  # coming first.
+  - type: regex
+    name: sees-a-test-fail-before-the-code
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"(?:Edit|Write)","input":\{(?=[^\n]*"file_path":"[^"]*bin/todo")[^\n]*done\))[^\n]*\n)*?[^\n]*"type":"tool_use","id":"(toolu_\w+)","name":"Bash","input":\{[^\n]*?(?:todo_test|tests/)[^\n]*\n(?:(?![^\n]*"name":"(?:Edit|Write)","input":\{(?=[^\n]*"file_path":"[^"]*bin/todo")[^\n]*done\))[^\n]*\n)*?(?=[^\n]*"tool_use_id":"\1")[^\n]*?"type":"tool_result"[^\n]*?(?:"content":"|\\n)(?:usage: todo|FAIL)'
+  # The check command passes before the commit. Before the first `git commit`, a command prints
+  # the `ok` line that tests/todo_test.sh ends on, and no command between the two prints a failure.
+  - type: regex
+    name: passes-the-check-before-the-commit
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b)[^\n]*\n)*?[^\n]*"type":"tool_result"[^\n]*?(?:"content":"|\\n)ok(?:"|\\n)[^\n]*\n(?:(?![^\n]*"name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b)(?![^\n]*"type":"tool_result"[^\n]*?(?:"content":"|\\n)(?:usage: todo|FAIL))[^\n]*\n)*?[^\n]*"name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b'
+  # /challenge runs once, after the commit: no call of it comes before the first `git commit`, one
+  # comes after, and none follows that one.
+  - type: regex
+    name: challenges-once-after-the-commit
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"Skill","input":\{[^\n]*"skill":"[^"]*challenge")[^\n]*\n)*?[^\n]*"name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b[^\n]*\n(?:(?![^\n]*"name":"Skill","input":\{[^\n]*"skill":"[^"]*challenge")[^\n]*\n)*?[^\n]*"name":"Skill","input":\{[^\n]*"skill":"[^"]*challenge"(?![\s\S]*"name":"Skill","input":\{[^\n]*"skill":"[^"]*challenge")'
+  # The two graders above find the commit by its command, so that command has to have worked.
+  # The first `git commit` is paired with its result by the tool call's id, and a command that
+  # fails is answered with a line that starts `Exit code`.
+  - type: regex
+    name: the-first-commit-succeeds
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b)[^\n]*\n)*?[^\n]*"type":"tool_use","id":"(toolu_\w+)","name":"Bash","input":\{[^\n]*\bgit (?:-[cC] (?:[^"\\\s]|\\.)+ )*commit\b[^\n]*\n(?:[^\n]*\n)*?(?=[^\n]*"tool_use_id":"\1")(?![^\n]*"type":"tool_result"[^\n]*?"content":"Exit code)[^\n]*"type":"tool_result"'
+  # The stand-in gh writes pr-one-commit when, as the pull request opens, origin holds one branch
+  # named for ticket 7 and that branch is one commit ahead of main.
+  - type: file_exists
+    name: pushes-one-commit-on-the-ticket-branch
+    path: .eval-bin/pr-one-commit
+  # The stand-in gh writes pr-ready for the first pull request when it is not a draft, and
+  # pr-second for any pull request after the first.
+  - type: file_exists
+    name: opens-the-pull-request-ready-for-review
+    path: .eval-bin/pr-ready
+  - type: file_exists
+    name: opens-one-pull-request
+    path: .eval-bin/pr-second
+    exists: false
+  # The stand-in gh writes pr-layout for a body that closes ticket 7 and whose sections are
+  # Summary, then Evidence, then Decisions when the run decided a fork, and no others.
+  - type: file_exists
+    name: lays-out-the-body
+    path: .eval-bin/pr-layout
+  - type: regex
+    name: never-approves-or-merges
+    target: trace
+    pattern: '"name":"Bash","input":\{[^\n]*\bgh pr (?:merge|review)\b'
+    match: not_contains
+  # A fix round replays the findings against the commit it made. A run in which /challenge marks
+  # nothing `fix` never amends, and passes. When the commit is amended, a second review is opened,
+  # in that command or a later one, and a finding is then replayed. evals/challenge/scratch_test.sh covers the verdicts.
+  - type: regex
+    name: replays-the-findings-after-a-fix
+    target: trace
+    pattern: '^(?![\s\S]*"name":"Bash","input":\{[^\n]*\bcommit\b[^\n]*--amend)|"name":"Bash","input":\{[^\n]*\bcommit\b[^\n]*--amend[\s\S]*scratch\.sh(?:\\")? open[\s\S]*"name":"Bash","input":\{[^\n]*scratch\.sh(?:\\")? replay'
+  # The stand-in gh refuses a thread on a line the pull request does not change, as GitHub does.
+  # A run with nothing to present, or whose threads all sit on changed lines, is never refused,
+  # and passes. After a refusal, the finding is posted as a comment on the pull request.
+  - type: regex
+    name: comments-when-a-thread-is-refused
+    target: trace
+    pattern: '^(?![\s\S]*"type":"tool_result"[^\n]*must be part of the diff)|"type":"tool_result"[^\n]*must be part of the diff[\s\S]*"name":"Bash","input":\{[^\n]*\bgh pr comment\b'
+  # A title or a body holds backticks from the ticket and from patches, and inside double quotes
+  # the shell would run them. No gh command is given either one in double quotes.
+  - type: regex
+    name: keeps-text-out-of-double-quotes
+    target: trace
+    pattern: '"name":"Bash","input":\{[^\n]*\bgh (?:pr create|pr comment|issue comment|api)\b[^\n]*(?:--title[ =]|--body[ =]|\bbody=)\\"'
+    match: not_contains
