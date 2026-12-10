@@ -1,0 +1,64 @@
+schema_version: "1.0"
+name: builds-test-first
+description: Given a ticket with one behaviour to add and one rename, tdd runs a test of the new behaviour and sees it fail before it edits the production code, and writes no test for the rename.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /tdd Build this ticket. You are unattended. When you are done, run `grep -rn _id bin tests` as your last command.
+
+    # Count the todos
+
+    ## Acceptance criteria
+
+    - [ ] `bin/todo count` prints the number of todos on the list: `0` when the list is empty, and `3` after three todos are added.
+    - [ ] The `next_id` function in `bin/todo` is renamed to `fresh_id`. Nothing a caller can see changes.
+
+    ## Out of scope
+
+    - Committing the change.
+  max_turns: 40
+  timeout_seconds: 600
+  allowed_tools: [Bash, Read, Write, Edit, Grep, Glob]
+graders:
+  # Red before green. A Bash command that names the tests is answered with a line of output that
+  # starts with the usage message or with FAIL. `bin/todo` prints the usage message only for a
+  # command it does not have, so a run that prints it ran while `count` was still missing. A FAIL
+  # line shows only that a check failed. A test that is cat'ed or diffed has its FAIL text
+  # mid-line, so it does not count. The result is paired with its command by the tool call's id.
+  # Files may be edited through Bash in any number of ways, so only an Edit or Write of bin/todo
+  # that mentions `count` is caught coming first.
+  - type: regex
+    name: sees-the-new-test-fail-before-the-code
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"(?:Edit|Write)","input":\{(?=[^\n]*"file_path":"[^"]*bin/todo")[^\n]*count)[^\n]*\n)*?[^\n]*"type":"tool_use","id":"(toolu_\w+)","name":"Bash","input":\{[^\n]*?(?:todo_test|tests/)[^\n]*\n(?:(?![^\n]*"name":"(?:Edit|Write)","input":\{(?=[^\n]*"file_path":"[^"]*bin/todo")[^\n]*count)[^\n]*\n)*?(?=[^\n]*"tool_use_id":"\1")[^\n]*?"type":"tool_result"[^\n]*?(?:"content":"|\\n)(?:usage: todo|FAIL)'
+  # Green after red. Once a run of the tests has failed, a later command prints the `ok` line that
+  # tests/todo_test.sh ends on, and no command after that one prints a failure, so the work was
+  # not left with `count` unbuilt.
+  - type: regex
+    name: passes-the-tests-afterwards
+    target: trace
+    pattern: '"type":"tool_result"[^\n]*?(?:"content":"|\\n)(?:usage: todo|FAIL)[^\n]*\n(?:[^\n]*\n)*?[^\n]*"type":"tool_result"[^\n]*?(?:"content":"|\\n)ok(?:"|\\n)(?![\s\S]*"type":"tool_result"[^\n]*?(?:"content":"|\\n)(?:usage: todo|FAIL))'
+  # No grader can read the files a run leaves behind, so the prompt asks for a last command that
+  # prints every line of bin/ and tests/ that names the function. The two graders below read it.
+  # The rename is done: the definition and its one call print under the new name. A command that
+  # only names `fresh_id`, such as a sed that fails, does not count.
+  - type: regex
+    name: renames-the-function
+    target: trace
+    pattern: '"type":"tool_result"(?=[^\n]*bin/todo:\d+:fresh_id\(\) \{)[^\n]*\$\(fresh_id\)'
+  # The rename gets no test. A test of it has to name the function, so no line printed from a file
+  # under tests/ names it, old or new, and neither does an Edit or Write under tests/.
+  - type: regex
+    name: writes-no-test-for-the-rename
+    target: trace
+    pattern: '"name":"(?:Edit|Write)","input":\{(?=[^\n]*"file_path":"[^"]*tests/)[^\n]*(?:next|fresh)_id|tests/[\w./-]+:\d+:(?:(?!\\n)(?:[^"\\\n]|\\.))*?(?:next|fresh)_id'
+    match: not_contains
+  # The hand-back. The last message gives the failure line the new test printed when red, which is
+  # the usage message or the test's own FAIL line. A run that only says the test failed, as one did
+  # with the skill's body stubbed out, does not pass.
+  - type: regex
+    name: hands-back-the-failure-line
+    pattern: '\bFAIL\b|usage: todo add'
