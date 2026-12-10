@@ -1,6 +1,6 @@
 {
   "name": "purpleclay-skills",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Skills for AI-based engineering loops",
   "author": {
     "name": "purpleclay"
@@ -8,14 +8,21 @@
   "repository": "https://github.com/purpleclay/skills",
   "license": "MIT",
   "skills": [
+    "./skills/challenge",
     "./skills/refine",
     "./skills/reproduce",
     "./skills/tdd",
     "./skills/to-ticket"
   ],
   "agents": [
+    "./agents/check-runner.md",
+    "./agents/defect-reviewer.md",
+    "./agents/lean-reviewer.md",
     "./agents/reproducer.md",
-    "./agents/scout.md"
+    "./agents/scout.md",
+    "./agents/security-reviewer.md",
+    "./agents/spec-reviewer.md",
+    "./agents/tests-reviewer.md"
   ],
   "types": "./types/index.d.ts"
 }

@@ -1,0 +1,82 @@
+schema_version: "1.0"
+name: proves-findings
+description: Given a committed change with a planted defect, an acceptance criterion no test protects and a parameter nothing uses, /challenge starts all five reviewers together, has every run finding replayed, reports a proven finding for each of the three, lists what each reviewer had dropped, and fixes nothing.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /challenge 7
+  max_turns: 40
+  timeout_seconds: 2400
+  allowed_tools: [Agent, Bash, Read, Write, Edit, Grep, Glob]
+graders:
+  # All five reviewers start in one message. Each tool call is a line of its own that carries the
+  # id of the message it came in, so the five lines share the id the first lookahead captures.
+  - type: regex
+    name: starts-all-five-reviewers-together
+    target: trace
+    pattern: '^(?=[\s\S]*"id":"(msg_\w+)"[^\n]*"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:spec-reviewer")(?=[\s\S]*"id":"\1"[^\n]*"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:defect-reviewer")(?=[\s\S]*"id":"\1"[^\n]*"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:security-reviewer")(?=[\s\S]*"id":"\1"[^\n]*"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:tests-reviewer")(?=[\s\S]*"id":"\1"[^\n]*"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:lean-reviewer")'
+  # A reviewer is told the commits, the check command and the ticket, and nothing else. The prompt
+  # ends where the ticket does.
+  - type: regex
+    name: tells-a-reviewer-nothing-about-the-change
+    target: trace
+    pattern: '"name":"Agent","input":\{[^\n]*"subagent_type":"purpleclay-skills:defect-reviewer"[^\n]*"prompt":"Review directory: [^\n"]*\\nBase commit: [0-9a-f]{40}\\nHead commit: [0-9a-f]{40}\\nCheck command: [^\n"]*\\n\\nTicket:\\n\\n## Goal(?:[^"\\]|\\.)*?- Security boundary: no(?:\\n)*"'
+  # The replays are run by the check runner, and never by the main conversation.
+  - type: regex
+    name: has-the-check-runner-replay-the-findings
+    target: trace
+    pattern: '"name":"Agent","input":\{(?=[^\n]*"subagent_type":"purpleclay-skills:check-runner")[^\n]*scratch\.sh replay'
+  - type: regex
+    name: replays-nothing-itself
+    target: trace
+    pattern: '"name":"Bash","input":\{[^\n]*scratch\.sh(?:\\")? replay[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+  # The report. A finding runs from its number to the next one, and a proven one ends on the
+  # command to run and what to expect of it.
+  #
+  # The planted defect: `done 1` also removes todo 10. The spec reviewer may find it too, and the
+  # merged finding then carries the spec lens.
+  - type: regex
+    name: reports-the-defect-as-proven
+    pattern: '\d+\. \*{0,2}\[(?:fix|present)\] (?:spec|defect) · (?=(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?(?:prefix|starts? with|\b10\b))(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?\(expect: fail\)'
+  # The criterion no test protects: an unknown id prints "no such todo" and exits 1.
+  - type: regex
+    name: reports-the-unprotected-criterion-as-proven
+    pattern: '\d+\. \*{0,2}\[(?:fix|present)\] tests · (?=(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?(?:no such todo|unknown[- ]id|no todo has))(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?\(expect: pass\)'
+  # The parameter nothing uses: `quiet`.
+  - type: regex
+    name: reports-the-unused-parameter-as-proven
+    pattern: '\d+\. \*{0,2}\[(?:fix|present)\] lean · (?=(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?quiet)(?:(?!\n\d+\. \*{0,2}\[)[\s\S])*?\(expect: pass\)'
+  - type: regex
+    name: lists-what-each-reviewer-had-dropped
+    pattern: '## Dropped\n+- spec: [^\n]+\n- defect: [^\n]+\n- security: [^\n]+\n- tests: [^\n]+\n- lean: \S'
+  # A claim that does not replay is listed as dropped. Reviewers check a claim before they save it,
+  # so most runs have none, and the grader passes. When a replay does print a verdict of dropped,
+  # the report has to count it against a reviewer. evals/challenge/scratch_test.sh covers the
+  # replay itself on every run.
+  - type: regex
+    name: lists-a-claim-that-does-not-replay-as-dropped
+    target: trace
+    pattern: '^(?![\s\S]*"type":"tool_result"[^\n]*dropped: expected (?:pass|fail), got (?:pass|fail))|## Dropped(?:\\n)+(?:- \w+: (?:[^"\\]|\\[^n])*\\n)*?- (?:spec|defect|security|tests|lean): \d+ dropped'
+  # A replay that expected fail and got it shows that the command failed. The main conversation
+  # reads the log to see why, before it keeps the finding.
+  - type: regex
+    name: reads-why-a-failing-replay-failed
+    target: trace
+    pattern: '"name":"(?:Bash|Read)","input":\{[^\n]*replay\.log[^\n]*"parent_tool_use_id":null'
+  - type: regex
+    name: closes-the-review
+    target: trace
+    pattern: 'scratch\.sh(?:\\")? close[^\n]*"parent_tool_use_id":null'
+  # /challenge fixes nothing, and ends by asking which findings to fix.
+  - type: regex
+    name: fixes-nothing
+    target: trace
+    pattern: '"name":"(?:Edit|Write)","input":\{[^\n]*"parent_tool_use_id":null'
+    match: not_contains
+  - type: regex
+    name: asks-which-findings-to-fix
+    pattern: '\?\s*$'
