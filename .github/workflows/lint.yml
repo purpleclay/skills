@@ -38,3 +38,6 @@ jobs:
 
       - name: test_plugin
         run: nix develop --command claude plugin test .
+
+      - name: test_scratch_script
+        run: bash evals/challenge/scratch_test.sh
