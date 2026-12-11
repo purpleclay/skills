@@ -1,13 +1,13 @@
 ---
 name: to-ticket
-description: Publish a spec saved by /refine or /reproduce to GitHub as one issue, labelled bug or enhancement.
+description: Publish a spec saved by /refine or /prove-bug to GitHub as one issue, labelled bug or enhancement.
 argument-hint: "[spec path]"
 disable-model-invocation: true
 ---
 
 # To ticket
 
-Publish one spec from `/refine` or `/reproduce` to GitHub as one new issue in the current repository. The engineer ran this command on purpose: publish without asking, and never change a word of the spec.
+Publish one spec from `/refine` or `/prove-bug` to GitHub as one new issue in the current repository. The engineer ran this command on purpose: publish without asking, and never change a word of the spec.
 
 Input: $ARGUMENTS
 
@@ -16,8 +16,8 @@ Input: $ARGUMENTS
 Read the spec on its own, before you run `gh` or anything else. A spec whose front matter has `state: in progress` is still being refined. Never list, mention or publish one. Only if the input gives its path, say that `/refine` is still refining it and stop without running `gh`.
 
 1. If the input gives a path, publish that file.
-2. Otherwise, if `/refine` or `/reproduce` saved a spec ready to publish earlier in this session, publish that one.
-3. Otherwise list the `.md` files directly inside `<git-dir>/refine/`, where `/refine` saves its specs, and `<git-dir>/reproduce/`, where `/reproduce` saves bug specs, as one list. `git rev-parse --path-format=absolute --git-common-dir` gives `<git-dir>`. Ask the engineer which one to publish. If there are none, say there is nothing to publish and stop without running `gh`.
+2. Otherwise, if `/refine` or `/prove-bug` saved a spec ready to publish earlier in this session, publish that one.
+3. Otherwise list the `.md` files directly inside `<git-dir>/refine/`, where `/refine` saves its specs, and `<git-dir>/prove-bug/`, where `/prove-bug` saves bug specs, as one list. `git rev-parse --path-format=absolute --git-common-dir` gives `<git-dir>`. Ask the engineer which one to publish. If there are none, say there is nothing to publish and stop without running `gh`.
 
 Never edit an existing issue, even when the input names one or the spec's front matter records one.
 

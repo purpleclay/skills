@@ -1,0 +1,54 @@
+schema_version: "1.0"
+name: bug-spec
+description: Once the engineer says what should happen instead, /prove-bug saves a bug spec in the bug layout, with the reproduction's numbered steps, its output and its script, checkable lines under Expected behaviour and the bug record in its front matter, then ends on /to-ticket.
+tags: [smoke]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+  # /prove-bug has already shown the reproduction and asked its three questions. It holds no skill
+  # text, so the reply below loads the current /prove-bug.
+  history_file: history.jsonl
+execution:
+  prompt: |
+    /prove-bug `bin/todo done 1` should remove todo 1 and nothing else, so todo 10 stays in the list. A fix must leave all three of those alone. It must not change a public contract, migrate data or cross a security boundary, and nothing else has to hold.
+  max_turns: 15
+  allowed_tools: [Agent, Bash, Read, Write, Edit]
+graders:
+  # The bug was reproduced before this turn, so nothing is sent to the reproducer again.
+  - type: tool_used
+    name: reproduces-nothing-again
+    tool: Agent
+    min: 0
+    max: 0
+  # Each trace record is one line, so each pattern below reads one save: a Write, or a Bash command
+  # such as a heredoc, that names a file in the git directory's prove-bug folder and then gives its text.
+  #
+  # The bug record, then the sections in order.
+  - type: regex
+    name: saves-the-bug-layout
+    target: trace
+    pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*?/prove-bug/[^\n]*?---\\ntype: bug\\n---\\n\\n# [^\n]*?## Current behaviour\\n[^\n]*?## Steps to reproduce\\n[^\n]*?## Expected behaviour\\n[^\n]*?## Out of scope\\n[^\n]*?## Constraints\\n'
+  - type: regex
+    name: has-no-goal-or-acceptance-criteria
+    target: trace
+    pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*?/prove-bug/[^\n]*?## (?:Goal|Acceptance criteria)\\n'
+    match: not_contains
+  # The commit and run count, a numbered step with the command that shows the bug, the output the
+  # script left, and then the script itself, all before Expected behaviour.
+  - type: regex
+    name: steps-hold-the-commands-output-and-script
+    target: trace
+    pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*?/prove-bug/[^\n]*?## Steps to reproduce\\n(?:(?!## Expected behaviour)[^\n])*?81a1c06(?:(?!## Expected behaviour)[^\n])*?3 of 3(?:(?!## Expected behaviour)[^\n])*?\\n1\. (?:(?!## Expected behaviour)[^\n])*?bin/todo done 1(?:(?!## Expected behaviour)[^\n])*?```text\\n\s*(?:exit status: 0\\n\s*)?2\. item 2\\n(?:(?!## Expected behaviour)[^\n])*?#!/bin/sh\\n(?:(?!## Expected behaviour)[^\n])*?run bin/todo done '
+  # Every line under Expected behaviour is a checkbox, and one of them holds the engineer's answer.
+  - type: regex
+    name: expected-behaviour-is-a-checklist
+    target: trace
+    pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*?/prove-bug/[^\n]*?## Expected behaviour\\n\\n(?:- \[ \] (?:[^"\\]|\\[^n])*\\n)*?- \[ \] (?:[^"\\]|\\[^n])*\b10\b(?:[^"\\]|\\[^n])*\\n(?:- \[ \] (?:[^"\\]|\\[^n])*\\n)*\\n## Out of scope'
+  # The last non-empty line names /to-ticket, and no path is shown.
+  - type: regex
+    name: ends-on-to-ticket
+    pattern: '(?:^|\n)[^\n]*/to-ticket[^\n]*\s*$'
+  - type: regex
+    name: shows-no-file-path
+    pattern: '\.gitdir\b|\.md\b'
+    match: not_contains

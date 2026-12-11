@@ -1,11 +1,11 @@
 ---
-name: reproduce
-description: Reproduce a suspected bug and write it up as a bug spec that /to-ticket publishes. Never fixes the bug. Interactive only.
+name: prove-bug
+description: Prove a suspected bug is real and write it up as a bug spec that /to-ticket publishes. Never fixes the bug. Interactive only.
 argument-hint: "[what goes wrong]"
 disable-model-invocation: true
 ---
 
-# Reproduce
+# Prove bug
 
 Prove a suspected bug is real, then write it up as a bug spec that `/to-ticket` publishes. You never fix the bug or say how to: whoever picks up the ticket does that, starting from a test written before the fix.
 
@@ -75,7 +75,7 @@ If the reproducer stopped before it reported, read `<dir>/notes.md` and carry on
 
 ## It reproduced
 
-Show the engineer the commit, the environment, how many runs showed the bug, the script, and the output of your own run. If the report's Also seen is not "nothing", say in one line that this is a separate bug for a separate `/reproduce`. Then ask these three questions in one message, laid out as in **Questions** below:
+Show the engineer the commit, the environment, how many runs showed the bug, the script, and the output of your own run. If the report's Also seen is not "nothing", say in one line that this is a separate bug for a separate `/prove-bug`. Then ask these three questions in one message, laid out as in **Questions** below:
 
 1. **Expected behaviour**: what should happen instead.
 2. **Out of scope**: name up to three adjacent things, taken only from what the reproduction shows, and ask for each whether a fix covers it. They are the other commands, flags, inputs and files that appear in the script or its output, and the cases under the report's Control and Also does not show. If the reproduction shows nothing adjacent, ask openly what a fix must leave alone.
@@ -111,7 +111,7 @@ What should `todo list` do instead when the todo file is empty?
 
 ## Spec
 
-Save the spec as `<git-dir>/reproduce/<slug>.md`, making the directory if it is missing. `git rev-parse --path-format=absolute --git-common-dir` gives `<git-dir>`. `<slug>` is the title in lower case, with each run of anything but letters and digits turned into one hyphen and none at either end, adding `-2`, `-3` and so on if another spec has it. `/to-ticket` finds it there.
+Save the spec as `<git-dir>/prove-bug/<slug>.md`, making the directory if it is missing. `git rev-parse --path-format=absolute --git-common-dir` gives `<git-dir>`. `<slug>` is the title in lower case, with each run of anything but letters and digits turned into one hyphen and none at either end, adding `-2`, `-3` and so on if another spec has it. `/to-ticket` finds it there.
 
 Fill in this template in the engineer's vocabulary, in plain sentences. It has these sections in this order, and no Goal or Acceptance criteria: Expected behaviour is what a fix is checked against.
 

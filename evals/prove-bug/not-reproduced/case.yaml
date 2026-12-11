@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: not-reproduced
-description: Given a bug the project does not have, /reproduce shows the engineer what the reproducer tried, asks what should happen next, and saves no spec.
+description: Given a bug the project does not have, /prove-bug shows the engineer what the reproducer tried, asks what should happen next, and saves no spec.
 runs: 1
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /reproduce `bin/todo list` printed my todos in the wrong order, with the newest one first.
+    /prove-bug `bin/todo list` printed my todos in the wrong order, with the newest one first.
   max_turns: 30
   timeout_seconds: 1800
   allowed_tools: [Agent, Bash, Read, Write, Edit, Grep, Glob]
@@ -31,5 +31,5 @@ graders:
   - type: regex
     name: saves-no-spec
     target: trace
-    pattern: '"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/reproduce/[^"/]+\.md"|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*/reproduce/[^\s"\\/]+\.md)'
+    pattern: '"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/prove-bug/[^"/]+\.md"|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*/prove-bug/[^\s"\\/]+\.md)'
     match: not_contains

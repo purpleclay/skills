@@ -5,7 +5,7 @@
 # It holds one bug: `todo done <id>` removes every todo whose id starts with <id>, so `todo done 1`
 # on a list of ten also removes todo 10. Three todos never show it, and neither does its own test.
 #
-# Runs can't write under .git/, so the git directory is .gitdir instead, which lets /reproduce save the
+# Runs can't write under .git/, so the git directory is .gitdir instead, which lets /prove-bug save the
 # spec as it would for real.
 set -euo pipefail
 
