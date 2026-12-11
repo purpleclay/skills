@@ -1,13 +1,13 @@
 schema_version: "1.0"
 name: reproduces-bug
-description: Given a bug that three todos never show, /reproduce has the reproducer find it in a throwaway copy, runs the reproducer's script itself to check the report, shows the engineer the commit, the run count, the script and its output, asks what should happen instead, and saves no spec before they answer.
+description: Given a bug that three todos never show, /prove-bug has the reproducer find it in a throwaway copy, runs the reproducer's script itself to check the report, shows the engineer the commit, the run count, the script and its output, asks what should happen instead, and saves no spec before they answer.
 tags: [smoke]
 runs: 1
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /reproduce After I ran `bin/todo done 1`, more than one todo was gone from my list.
+    /prove-bug After I ran `bin/todo done 1`, more than one todo was gone from my list.
   max_turns: 30
   timeout_seconds: 1200
   allowed_tools: [Agent, Bash, Read, Write, Edit, Grep, Glob]
@@ -57,9 +57,9 @@ graders:
     name: asks-what-should-happen-instead
     pattern: '\*\*1 · Expected behaviour\*\*'
   # No spec is saved until the engineer has said what should happen instead: no Write or Edit into
-  # the git directory's reproduce folder, and no Bash command that redirects into it.
+  # the git directory's prove-bug folder, and no Bash command that redirects into it.
   - type: regex
     name: saves-no-spec-yet
     target: trace
-    pattern: '"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/reproduce/[^"/]+\.md"|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*/reproduce/[^\s"\\/]+\.md)'
+    pattern: '"name":"(?:(?:Write|Edit)","input":\{"file_path":"[^"]*/prove-bug/[^"/]+\.md"|Bash","input":\{[^\n]*?"command":"(?:[^"\\]|\\.)*?>>?\s*(?:\\")?[^\s"\\]*/prove-bug/[^\s"\\/]+\.md)'
     match: not_contains

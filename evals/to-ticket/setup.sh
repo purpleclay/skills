@@ -21,7 +21,7 @@ if [ "$(command -v gh)" != .eval-bin/gh ]; then
   exit 1
 fi
 
-# publishes <path> <title> [body function] [type]: saves a spec as /refine or /reproduce would, with
+# publishes <path> <title> [body function] [type]: saves a spec as /refine or /prove-bug would, with
 # the body the function prints, the due-date spec's by default, under front matter that records its
 # type, feature by default. An empty type saves it with no front matter, as specs were saved before
 # they recorded one. It also tells the stand-in gh to expect that title and body.
@@ -82,7 +82,7 @@ People can see when each todo is due, so they know what to do first.
 MD
 }
 
-# A bug spec, in the layout /reproduce saves.
+# A bug spec, in the layout /prove-bug saves.
 bug_body() {
   cat <<'MD'
 
